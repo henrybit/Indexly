@@ -3,6 +3,9 @@ import type {
   ClusterInfo,
   ConnectionConfig,
   DeleteResult,
+  ExportMatch,
+  ExportRequest,
+  ExportResult,
   IndexInfo,
   TtlPreview,
   TtlRule,
@@ -33,6 +36,18 @@ export const esApi = {
 
   applyExpiration(rules: TtlRule[]) {
     return invoke<DeleteResult>("apply_expiration", { rules });
+  },
+
+  previewExport(indexPattern: string) {
+    return invoke<ExportMatch>("preview_export", { indexPattern });
+  },
+
+  exportData(request: ExportRequest) {
+    return invoke<ExportResult>("export_data", { request });
+  },
+
+  cancelExport() {
+    return invoke<void>("cancel_export");
   },
 };
 

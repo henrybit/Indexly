@@ -93,4 +93,4 @@ Installers are published on [GitHub Releases](../../releases) for Windows, macOS
 For step-by-step usage, see [USER_GUIDE.md](USER_GUIDE.md).  
 For building from source or release CI, see [Develop.md](Develop.md).
 
-**Version:** 0.1.0 · **Targets:** Elasticsearch 7.x / 8.x
+**Version:** 0.2.0 · **Targets:** Elasticsearch 7.x / 8.x

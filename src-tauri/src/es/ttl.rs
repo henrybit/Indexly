@@ -29,7 +29,11 @@ pub fn compile_pattern(pattern: &str) -> Result<Regex, AppError> {
     Regex::new(pattern).map_err(|err| AppError::msg(format!("正则无效：{err}")))
 }
 
-pub fn preview_ttl(indices: &[IndexInfo], rules: &[TtlRule], now_ms: u64) -> Result<TtlPreview, AppError> {
+pub fn preview_ttl(
+    indices: &[IndexInfo],
+    rules: &[TtlRule],
+    now_ms: u64,
+) -> Result<TtlPreview, AppError> {
     let compiled = compile_rules(rules)?;
     let mut matches = Vec::new();
 

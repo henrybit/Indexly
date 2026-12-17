@@ -17,6 +17,7 @@ pub async fn connect(
 
 #[tauri::command]
 pub async fn disconnect(state: State<'_, AppState>) -> Result<(), AppError> {
+    state.request_export_cancel();
     state.clear_session().await;
     Ok(())
 }

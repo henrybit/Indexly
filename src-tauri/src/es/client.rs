@@ -5,8 +5,8 @@ use reqwest::{Client, Method, StatusCode};
 use crate::error::AppError;
 use crate::es::ttl::{now_ms, parse_creation_dates, preview_ttl, unique_expired_names};
 use crate::es::types::{
-    CatIndexRow, ClusterInfo, ConnectionConfig, DeleteFailure, DeleteResult, IndexInfo, TtlPreview,
-    TtlRule, RootResponse,
+    CatIndexRow, ClusterInfo, ConnectionConfig, DeleteFailure, DeleteResult, IndexInfo,
+    RootResponse, TtlPreview, TtlRule,
 };
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
@@ -18,6 +18,7 @@ pub struct EsClient {
     base_url: String,
     username: String,
     password: String,
+    skip_ssl_verify: bool,
 }
 
 impl EsClient {
@@ -35,6 +36,27 @@ impl EsClient {
             base_url,
             username: config.username.trim().to_string(),
             password: config.password.clone(),
+            skip_ssl_verify: config.skip_ssl_verify,
+        })
+    }
+
+    pub(crate) fn with_timeout(&self, timeout: Duration) -> Result<Self, AppError> {
+        let connect_timeout = Duration::from_secs(30).min(timeout);
+        let http = Client::builder()
+            .timeout(timeout)
+            .connect_timeout(connect_timeout)
+            .tcp_keepalive(Duration::from_secs(60))
+            .danger_accept_invalid_certs(self.skip_ssl_verify)
+            .user_agent("Indexly/0.1")
+            .build()
+            .map_err(|err| AppError::msg(format!("创建 HTTP 客户端失败：{err}")))?;
+
+        Ok(Self {
+            http,
+            base_url: self.base_url.clone(),
+            username: self.username.clone(),
+            password: self.password.clone(),
+            skip_ssl_verify: self.skip_ssl_verify,
         })
     }
 
@@ -61,10 +83,18 @@ impl EsClient {
     }
 
     pub async fn search_indices(&self, query: Option<&str>) -> Result<Vec<IndexInfo>, AppError> {
-        let path = match normalize_search_pattern(query) {
+        self.cat_indices(normalize_search_pattern(query).as_deref())
+            .await
+    }
+
+    pub(crate) async fn cat_indices(
+        &self,
+        pattern: Option<&str>,
+    ) -> Result<Vec<IndexInfo>, AppError> {
+        let path = match pattern {
             Some(pattern) => format!(
                 "/_cat/indices/{}?{CAT_INDICES_QS}",
-                encode_path_segment(&pattern)
+                encode_path_segment(pattern)
             ),
             None => format!("/_cat/indices?{CAT_INDICES_QS}"),
         };
@@ -118,7 +148,9 @@ impl EsClient {
         Ok(indices)
     }
 
-    async fn fetch_creation_dates(&self) -> Result<std::collections::HashMap<String, u64>, AppError> {
+    async fn fetch_creation_dates(
+        &self,
+    ) -> Result<std::collections::HashMap<String, u64>, AppError> {
         let body = self
             .send(
                 Method::GET,
@@ -175,7 +207,7 @@ impl EsClient {
         Err(AppError::from_status(status.as_u16(), &text))
     }
 
-    async fn send_raw(
+    pub(crate) async fn send_raw(
         &self,
         method: Method,
         path: &str,
@@ -236,7 +268,7 @@ pub fn validate_index_name(name: &str) -> Result<String, AppError> {
     Ok(name.to_string())
 }
 
-fn encode_path_segment(value: &str) -> String {
+pub(crate) fn encode_path_segment(value: &str) -> String {
     urlencoding::encode(value).into_owned()
 }
 

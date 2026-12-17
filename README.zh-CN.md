@@ -93,4 +93,4 @@ Indexly **不是** Kibana 的替代品，也不覆盖可视化看板、Discover 
 操作步骤见 [USER_GUIDE.md](USER_GUIDE.md)。  
 从源码构建或发布流水线见 [Develop.md](Develop.md)。
 
-**版本：** 0.1.0 · **兼容：** Elasticsearch 7.x / 8.x
+**版本：** 0.2.0 · **兼容：** Elasticsearch 7.x / 8.x

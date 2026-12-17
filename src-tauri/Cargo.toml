@@ -1,6 +1,6 @@
 [package]
 name = "indexly"
-version = "0.1.0"
+version = "0.2.0"
 description = "Indexly — Elasticsearch 7/8 desktop index manager"
 authors = ["you"]
 edition = "2021"
@@ -14,11 +14,13 @@ tauri-build = { version = "2.7", features = [] }
 
 [dependencies]
 tauri = { version = "2.12", features = [] }
+tauri-plugin-dialog = "2.7"
 tauri-plugin-opener = "2.7"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
+flate2 = "1"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
-tokio = { version = "1", features = ["sync"] }
+tokio = { version = "1", features = ["macros", "sync", "time"] }
 urlencoding = "2"
 regex = "1"

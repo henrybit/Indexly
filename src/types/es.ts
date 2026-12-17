@@ -69,6 +69,52 @@ export function emptyTtlRule(): TtlRule {
   };
 }
 
+export type ExportMatch = {
+  openCount: number;
+  closedCount: number;
+  openDocs: number;
+  sample: string[];
+  truncated: boolean;
+};
+
+export type ExportRequest = {
+  indexPattern: string;
+  outputPath: string;
+  limit: number;
+  scrollTime: string;
+  retryAttempts: number;
+  retryDelayMs: number;
+  timeoutMs: number;
+  searchBody: string;
+  sourceOnly: boolean;
+};
+
+export type ExportProgress = {
+  phase: string;
+  openIndices: number;
+  closedIndices: number;
+  docsWritten: number;
+  uncompressedBytes: number;
+  batches: number;
+  total: number | null;
+  totalRelation: string | null;
+  lastIndex: string | null;
+};
+
+export type ExportResult = {
+  outputPath: string;
+  cancelled: boolean;
+  openIndices: number;
+  closedIndices: number;
+  docsWritten: number;
+  uncompressedBytes: number;
+  outputBytes: number;
+  batches: number;
+  elapsedMs: number;
+  total: number | null;
+  totalRelation: string | null;
+};
+
 export type DeleteFailure = {
   index: string;
   message: string;

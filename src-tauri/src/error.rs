@@ -4,6 +4,10 @@ use serde::Serialize;
 pub enum AppError {
     #[error("{0}")]
     Message(String),
+    #[error("{0}")]
+    Network(String),
+    #[error("导出已取消")]
+    Cancelled,
 }
 
 impl AppError {
@@ -29,15 +33,27 @@ impl AppError {
 
     pub fn from_reqwest(err: reqwest::Error) -> Self {
         if err.is_timeout() {
-            return Self::msg("连接超时，请检查地址、端口和网络");
+            return Self::network("连接超时，请检查地址、端口和网络");
         }
         if err.is_connect() {
-            return Self::msg("无法连接到 Elasticsearch，请检查地址、端口和 SSL 设置");
+            return Self::network("无法连接到 Elasticsearch，请检查地址、端口和 SSL 设置");
         }
         if err.is_request() {
-            return Self::msg(format!("请求失败：{err}"));
+            return Self::network(format!("请求失败：{err}"));
         }
-        Self::msg(format!("网络错误：{err}"))
+        Self::network(format!("网络错误：{err}"))
+    }
+
+    pub fn network(message: impl Into<String>) -> Self {
+        Self::Network(message.into())
+    }
+
+    pub fn is_cancelled(&self) -> bool {
+        matches!(self, Self::Cancelled)
+    }
+
+    pub fn is_retryable_network(&self) -> bool {
+        matches!(self, Self::Network(_))
     }
 }
 

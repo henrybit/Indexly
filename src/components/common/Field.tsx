@@ -1,4 +1,9 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import type {
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from "react";
 
 type FieldProps = {
   label: string;
@@ -20,6 +25,12 @@ type TextInputProps = InputHTMLAttributes<HTMLInputElement>;
 
 export function TextInput(props: TextInputProps) {
   return <input className="input" {...props} />;
+}
+
+type TextAreaProps = TextareaHTMLAttributes<HTMLTextAreaElement>;
+
+export function TextArea(props: TextAreaProps) {
+  return <textarea className="input textarea" {...props} />;
 }
 
 type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
