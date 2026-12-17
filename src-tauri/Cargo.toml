@@ -1,6 +1,6 @@
 [package]
 name = "indexly"
-version = "0.2.0"
+version = "0.3.0"
 description = "Indexly — Elasticsearch 7/8 desktop index manager"
 authors = ["you"]
 edition = "2021"

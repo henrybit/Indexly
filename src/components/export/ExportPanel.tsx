@@ -6,8 +6,16 @@ import { esApi, getErrorMessage } from "../../services/esApi";
 import type { ExportMatch, ExportProgress, ExportResult } from "../../types/es";
 import { formatBytes, formatNumber } from "../../utils/format";
 import { Button } from "../common/Button";
-import { Field, Switch, TextArea, TextInput } from "../common/Field";
+import { Field, Switch, TextInput } from "../common/Field";
 import { StatusBanner } from "../common/StatusBanner";
+import { QueryEditor } from "./QueryEditor";
+import {
+  compileSearchBody,
+  emptyVisualQuery,
+  exampleVisualQuery,
+  parseSearchBody,
+  type VisualQuery,
+} from "./searchBody";
 
 const EXAMPLE_SEARCH_BODY = `{
   "_source": ["requestId", "requestTime", "responseCode", "upstreamUrl", "requestBody", "responseBody"],
@@ -68,6 +76,8 @@ export function ExportPanel() {
   const [retryAttempts, setRetryAttempts] = useState(10);
   const [retryDelayMs, setRetryDelayMs] = useState(5000);
   const [timeoutMs, setTimeoutMs] = useState(86400000);
+  const [queryMode, setQueryMode] = useState<"visual" | "json">("visual");
+  const [visualQuery, setVisualQuery] = useState<VisualQuery>(emptyVisualQuery);
   const [searchBody, setSearchBody] = useState(DEFAULT_SEARCH_BODY);
   const [sourceOnly, setSourceOnly] = useState(false);
   const [matched, setMatched] = useState<ExportMatch | null>(null);
@@ -140,17 +150,58 @@ export function ExportPanel() {
     }
   }
 
-  async function onExport(event: FormEvent) {
-    event.preventDefault();
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(searchBody);
-    } catch {
-      setError("查询 JSON 无法解析");
+  function resolveSearchBody(): string | null {
+    if (queryMode === "json") {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(searchBody);
+      } catch {
+        setError("查询 JSON 无法解析");
+        return null;
+      }
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        setError("查询 JSON 必须是对象");
+        return null;
+      }
+      return searchBody;
+    }
+    const compiled = compileSearchBody(visualQuery);
+    if (!compiled.ok) {
+      setError(compiled.message);
+      return null;
+    }
+    return compiled.json;
+  }
+
+  function switchMode(next: "visual" | "json") {
+    if (next === queryMode) {
       return;
     }
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      setError("查询 JSON 必须是对象");
+    if (next === "json") {
+      const compiled = compileSearchBody(visualQuery);
+      if (!compiled.ok) {
+        setError(compiled.message);
+        return;
+      }
+      setSearchBody(compiled.json);
+      setError(null);
+      setQueryMode("json");
+      return;
+    }
+    const parsed = parseSearchBody(searchBody);
+    if (!parsed.ok) {
+      setError(parsed.message);
+      return;
+    }
+    setVisualQuery(parsed.query);
+    setError(null);
+    setQueryMode("visual");
+  }
+
+  async function onExport(event: FormEvent) {
+    event.preventDefault();
+    const body = resolveSearchBody();
+    if (!body) {
       return;
     }
 
@@ -168,7 +219,7 @@ export function ExportPanel() {
         retryAttempts,
         retryDelayMs,
         timeoutMs,
-        searchBody,
+        searchBody: body,
         sourceOnly,
       });
       setResult(next);
@@ -291,18 +342,15 @@ export function ExportPanel() {
               />
             </Field>
           </div>
-          <Field
-            label="查询 JSON"
-            hint="对应 elasticdump --searchBody。批量大小会写入 size；未指定 sort 时使用 _doc。"
-          >
-            <TextArea
-              value={searchBody}
-              onChange={(event) => setSearchBody(event.target.value)}
-              spellCheck={false}
-              required
-              disabled={!connected || busy}
-            />
-          </Field>
+          <QueryEditor
+            mode={queryMode}
+            visual={visualQuery}
+            json={searchBody}
+            disabled={busy}
+            onMode={switchMode}
+            onVisual={setVisualQuery}
+            onJson={setSearchBody}
+          />
           <Switch
             checked={sourceOnly}
             onChange={setSourceOnly}
@@ -316,7 +364,17 @@ export function ExportPanel() {
             <Button variant="ghost" onClick={() => void checkMatch()} disabled={!connected || busy}>
               {checking ? "检查中..." : "检查匹配"}
             </Button>
-            <Button variant="ghost" onClick={() => setSearchBody(EXAMPLE_SEARCH_BODY)} disabled={!connected || busy}>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                if (queryMode === "visual") {
+                  setVisualQuery(exampleVisualQuery());
+                  return;
+                }
+                setSearchBody(EXAMPLE_SEARCH_BODY);
+              }}
+              disabled={busy}
+            >
               填入示例查询
             </Button>
             {exporting ? (
